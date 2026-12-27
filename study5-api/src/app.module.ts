@@ -1,3 +1,4 @@
+import { ExamModule } from "./modules/exam/exam.module";
 import { BullModule } from "@nestjs/bull";
 import { Module } from "@nestjs/common";
 import { ConfigModule, ConfigService } from "@nestjs/config";
@@ -66,6 +67,7 @@ import { VocabularyModule } from "./modules/vocabulary/vocabulary.module";
     }),
     UserModule,
     AuthModule,
+    ExamModule,
     VocabularyModule,
     SentenceModule,
     UserVocabModule,

@@ -14,6 +14,14 @@ const menuItems = [
     href: '/quiz',
   },
   {
+    label: 'Làm đề thi',
+    href: '/exam',
+  },
+  {
+    label: 'Lịch sử thi',
+    href: '/exam/history',
+  },
+  {
     label: 'Dịch câu',
     href: '/sentence',
   },
@@ -25,9 +33,9 @@ const menuItems = [
 
 function Header() { 
   return (
-    <div className='flex relative justify-center gap-2 items-center px-6 py-4 sticky top-0 z-50 bg-white border-gray-200 dark:border-gray-800 dark:bg-gray-900 lg:border-b'>
+    <div className='flex flex-wrap justify-center gap-x-4 gap-y-2 items-center pl-3 pr-16 text-sm sm:text-base py-4 sticky top-0 z-50 bg-white border-gray-200 dark:border-gray-800 dark:bg-gray-900 lg:border-b'>
          {menuItems.map((item) => (
-            <Link key={item.href} href={item.href} className='hover:text-brand-500 mx-4'>
+            <Link key={item.href} href={item.href} className='hover:text-brand-500 sm:mx-2'>
                 {item.label}
             </Link>
          ))}

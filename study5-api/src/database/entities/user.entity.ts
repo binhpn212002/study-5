@@ -1,14 +1,19 @@
-import { Column, Entity } from 'typeorm';
-import { UserRole, UserStatus } from '../../common/constants/user.constant';
-import { BaseEntity } from '../../shared/base.entity';
+import { Column, Entity } from "typeorm";
+import { UserRole, UserStatus } from "../../common/constants/user.constant";
+import { BaseEntity } from "../../shared/base.entity";
 
 @Entity("users")
 export class User extends BaseEntity {
   @Column({ type: "varchar", length: 32, unique: true })
   phone: string;
 
-  @Column({ name: "firebase_id", type: "varchar", length: 128, nullable: true })
-  firebaseId: string | null;
+  @Column({
+    name: "password_hash",
+    type: "varchar",
+    nullable: true,
+    select: false,
+  })
+  passwordHash: string | null;
 
   @Column({ type: "varchar", length: 255, unique: true, nullable: false })
   email: string;

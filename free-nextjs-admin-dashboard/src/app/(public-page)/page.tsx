@@ -1,5 +1,4 @@
 'use client';
-import Advertisement from "@/app/(public-page)/components/Advertisement";
 import ChineseCard from "@/components/common/ChineseCard";
 import Input from "@/components/form/input/InputField";
 import { HskLevel, vocabularyQuery, VocabularyResponse } from "@/queries/vocabulary.query";
@@ -109,9 +108,6 @@ function Page() {
         ))}
       </div>
 
-      <div className="grid grid-cols-1  lg:grid-cols-5 gap-4">
-        <div className="col-span-4">
-          
       {/* Error Message */}
       {error && (
         <div className="text-center pb-4">
@@ -148,16 +144,6 @@ function Page() {
         </div>
       )}
 
-        </div>
-        <div className="col-span-1">
-          <Advertisement />
-          <Advertisement />
-          <Advertisement />
-          <Advertisement />
-        </div>
-      </div>
-
-     
       {/* Pagination */}
       {totalPages > 1 && (
         <div className="flex justify-center items-center gap-2 py-8">

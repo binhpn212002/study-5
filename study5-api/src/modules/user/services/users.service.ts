@@ -1,32 +1,27 @@
-import { Injectable } from '@nestjs/common';
-import type { DecodedIdToken } from 'firebase-admin/auth';
-import { UserRole, UserStatus } from '../../../common/constants/user.constant';
-import { ListResponseDto } from '../../../common/dto/list-response.dto';
-import { AuthInvalidCredentialsException } from '../../../common/exceptions/auth.exceptions';
+import { Injectable } from "@nestjs/common";
+import { UserRole, UserStatus } from "../../../common/constants/user.constant";
+import { ListResponseDto } from "../../../common/dto/list-response.dto";
+import { AuthInvalidCredentialsException } from "../../../common/exceptions/auth.exceptions";
 import {
-    UserFirebaseIdDuplicateException,
-    UserNotFoundException,
-    UserPhoneDuplicateException,
-    UserUsernameDuplicateException
-} from '../../../common/exceptions/user.exceptions';
-import { AuthUser } from '../../../common/interfaces/auth-user.interface';
-import { normalizePhoneDigitsForCompare } from '../../../common/utils/phone-normalize.util';
-import { User } from '../../../database/entities/user.entity';
-import { FirebaseAdminService } from '../../auth/services/firebase-admin.service';
-import { AssignUserRolesDto } from '../dto/assign-user-roles.dto';
-import { CreateUserDto } from '../dto/create-user.dto';
-import { ListUsersQueryDto } from '../dto/list-users-query.dto';
-import { UpdateProfileDto } from '../dto/update-profile.dto';
-import { UpdateUserDto } from '../dto/update-user.dto';
-import { UserResponseDto } from '../dto/user-response.dto';
-import { UsersRepository } from '../repositories/users.repository';
+  UserNotFoundException,
+  UserPhoneDuplicateException,
+  UserUsernameDuplicateException,
+} from "../../../common/exceptions/user.exceptions";
+import { AuthUser } from "../../../common/interfaces/auth-user.interface";
+import * as bcrypt from "bcrypt";
+import { BadRequestException } from "@nestjs/common";
+import { User } from "../../../database/entities/user.entity";
+import { AssignUserRolesDto } from "../dto/assign-user-roles.dto";
+import { CreateUserDto } from "../dto/create-user.dto";
+import { ListUsersQueryDto } from "../dto/list-users-query.dto";
+import { UpdateProfileDto } from "../dto/update-profile.dto";
+import { UpdateUserDto } from "../dto/update-user.dto";
+import { UserResponseDto } from "../dto/user-response.dto";
+import { UsersRepository } from "../repositories/users.repository";
 
 @Injectable()
 export class UsersService {
-  constructor(
-    private readonly usersRepo: UsersRepository,
-    private readonly firebaseService: FirebaseAdminService,
-  ) {}
+  constructor(private readonly usersRepo: UsersRepository) {}
 
   async getAuthUser(userId: string): Promise<AuthUser | null> {
     const user = await this.usersRepo.findByIdWithRoles(userId);
@@ -43,94 +38,24 @@ export class UsersService {
     };
   }
 
-  /**
-   * Email dùng với Firebase `signInWithPassword`:
-   * - `username` dạng email → dùng trực tiếp;
-   * - ngược lại → lấy `users.email` (bắt buộc có) của user theo username.
-   */
-  async resolveEmailForPasswordLogin(email: string): Promise<string> {
-    const user = await this.usersRepo.findByEmail(email);
-
-    console.log(user);
-    if (!user) {
+  async authenticate(email: string, password: string) {
+    const login = email.trim().toLowerCase();
+    const user = await this.usersRepo.findForLogin(
+      login === "admin" ? "admin@gmail.com" : login,
+    );
+    if (
+      !user?.passwordHash ||
+      user.status !== UserStatus.ACTIVE ||
+      Buffer.byteLength(password) > 72 ||
+      !(await bcrypt.compare(password, user.passwordHash))
+    ) {
       throw new AuthInvalidCredentialsException();
     }
-    if (user.status === UserStatus.INACTIVE) {
-      throw new AuthInvalidCredentialsException();
-    }
-    return user.email?.trim() ?? "";
-  }
-
-  /**
-   * Đăng nhập Firebase: tìm theo UID; nếu chưa có — thử gán `firebase_id` khi SĐT hoặc email
-   * trong token khớp user (chưa có UID).
-   */
-  async resolveUserForFirebaseLogin(
-    firebaseUid: string,
-    decoded: DecodedIdToken,
-  ): Promise<User> {
-    const byUid = await this.usersRepo.findByFirebaseId(firebaseUid);
-    if (byUid) {
-      if (byUid.status === UserStatus.INACTIVE) {
-        throw new AuthInvalidCredentialsException();
-      }
-      return byUid;
-    }
-    const linked = await this.tryLinkFirebaseUser(firebaseUid, decoded);
-    if (linked) {
-      if (linked.status === UserStatus.INACTIVE) {
-        throw new AuthInvalidCredentialsException();
-      }
-      return linked;
-    }
-    throw new AuthInvalidCredentialsException();
-  }
-
-  private async tryLinkFirebaseUser(
-    firebaseUid: string,
-    decoded: DecodedIdToken,
-  ): Promise<User | null> {
-    const phoneClaim = decoded.phone_number;
-    const emailClaim = decoded.email?.toLowerCase()?.trim();
-
-    if (!phoneClaim && !emailClaim) {
-      return null;
-    }
-
-    const phoneKey = phoneClaim
-      ? normalizePhoneDigitsForCompare(phoneClaim)
-      : null;
-
-    const candidates =
-      await this.usersRepo.findAllWithFirebaseIdNullWithRoles();
-
-    for (const u of candidates) {
-      const phoneMatch =
-        phoneKey !== null &&
-        normalizePhoneDigitsForCompare(u.phone) === phoneKey;
-      const emailMatch =
-        !!emailClaim &&
-        !!u.email &&
-        u.email.toLowerCase().trim() === emailClaim;
-
-      if (!phoneMatch && !emailMatch) {
-        continue;
-      }
-
-      if (await this.usersRepo.existsFirebaseId(firebaseUid)) {
-        return null;
-      }
-
-      u.firebaseId = firebaseUid;
-      await this.usersRepo.save(u);
-      return (await this.usersRepo.findByFirebaseId(firebaseUid))!;
-    }
-
-    return null;
+    return user.id;
   }
 
   async create(dto: CreateUserDto): Promise<UserResponseDto> {
-    const username = dto.email.trim();
+    const username = dto.email.trim().toLowerCase();
     const phone = dto.phone.trim();
     if (await this.usersRepo.existsUsername(username)) {
       throw new UserUsernameDuplicateException();
@@ -139,16 +64,14 @@ export class UsersService {
       throw new UserPhoneDuplicateException();
     }
 
-    // register new user to firebase with email and password is phone
-    const firebaseId = await this.firebaseService.createUser(
-      phone,
-      dto.email ?? "",
-      phone,
-    );
+    if (Buffer.byteLength(dto.password) > 72)
+      throw new BadRequestException("Mật khẩu tối đa 72 byte");
+    const passwordHash = await bcrypt.hash(dto.password, 12);
     const user = this.usersRepo.create({
       phone,
-      firebaseId,
-      email: dto.email ?? null,
+      passwordHash,
+      role: UserRole.USER,
+      email: username,
       firstName: dto.firstName ?? null,
       lastName: dto.lastName ?? null,
       status: UserStatus.ACTIVE,
@@ -201,20 +124,10 @@ export class UsersService {
     if (!user) {
       throw new UserNotFoundException();
     }
-    if (dto.email !== undefined) user.email = dto.email;
+    if (dto.email !== undefined) user.email = dto.email.toLowerCase();
     if (dto.firstName !== undefined) user.firstName = dto.firstName;
     if (dto.lastName !== undefined) user.lastName = dto.lastName;
     if (dto.status !== undefined) user.status = dto.status;
-    if (dto.firebaseId !== undefined) {
-      const fid =
-        dto.firebaseId === null || dto.firebaseId === ""
-          ? null
-          : dto.firebaseId.trim();
-      if (fid && (await this.usersRepo.existsFirebaseId(fid, id))) {
-        throw new UserFirebaseIdDuplicateException();
-      }
-      user.firebaseId = fid;
-    }
     await this.usersRepo.save(user);
     const full = await this.usersRepo.findByIdWithRoles(user.id);
     return UserResponseDto.fromEntity(full!);

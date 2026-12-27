@@ -6,16 +6,15 @@ import { TypeOrmModule } from "@nestjs/typeorm";
 import { AppController } from "./app.controller";
 import { AppService } from "./app.service";
 import { BackgroundModule } from "./background/background.module";
+import { RolesGuard } from "./common/guards/roles.guard";
 import { JwtAuthGuard } from "./common/guards/jwt-auth.guard";
 import appConfig from "./config/app.config";
 import databaseConfig from "./config/database.config";
-import firebaseConfig from "./config/firebase.config";
 import internalConfig from "./config/internal.config";
 import jwtConfig from "./config/jwt.config";
 import lowStockAlertConfig from "./config/low-stock-alert.config";
 import redisConfig from "./config/redis.config";
 import { AuthModule } from "./modules/auth/auth.module";
-import { FirebaseAdminService } from "./modules/auth/services/firebase-admin.service";
 import { SentenceModule } from "./modules/sentence/sentence.module";
 import { UserVocabModule } from "./modules/user-vocab/user-vocab.module";
 import { UserModule } from "./modules/user/user.module";
@@ -30,7 +29,6 @@ import { VocabularyModule } from "./modules/vocabulary/vocabulary.module";
         databaseConfig,
         redisConfig,
         jwtConfig,
-        firebaseConfig,
         internalConfig,
         lowStockAlertConfig,
       ],
@@ -76,8 +74,8 @@ import { VocabularyModule } from "./modules/vocabulary/vocabulary.module";
   controllers: [AppController],
   providers: [
     AppService,
-    FirebaseAdminService,
     { provide: APP_GUARD, useClass: JwtAuthGuard },
+    { provide: APP_GUARD, useClass: RolesGuard },
   ],
 })
 export class AppModule {}

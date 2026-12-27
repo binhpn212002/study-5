@@ -1,4 +1,5 @@
 "use client";
+import {clearSession} from "@/lib/axios";
 import Image from "next/image";
 import Link from "next/link";
 import React, { useState } from "react";
@@ -145,7 +146,7 @@ function toggleDropdown(e: React.MouseEvent<HTMLButtonElement, MouseEvent>) {
           </li>
         </ul>
         <Link
-          href="/signin"
+          href="/signin" onClick={()=>{clearSession(); window.location.replace("/signin")}}
           className="flex items-center gap-3 px-3 py-2 mt-3 font-medium text-gray-700 rounded-lg group text-theme-sm hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-white/5 dark:hover:text-gray-300"
         >
           <svg

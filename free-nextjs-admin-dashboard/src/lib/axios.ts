@@ -1,61 +1,62 @@
-// src/lib/axios.ts
+import axios from "axios";
 
-import axios from 'axios';
+const baseURL =
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001/api/v1";
+export const api = axios.create({ baseURL });
 
-export const api = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001',
-  withCredentials: true,
+export function clearSession() {
+  for (const key of ["access_token", "refresh_token", "isLoggedIn"])
+    localStorage.removeItem(key);
+}
+
+api.interceptors.request.use((config) => {
+  const token =
+    typeof window !== "undefined" && localStorage.getItem("access_token");
+  if (token) config.headers.Authorization = "Bearer " + token;
+  return config;
 });
 
-
-//interceptor
-
-api.interceptors.request.use(
-  (config) => {
-    const token = localStorage.getItem('access_token');
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
-    return config;
-  },
-  (error) => {
-    return Promise.reject(error);
-  }
-);
-
-
-//error interceptor
+let refreshing: Promise<void> | undefined;
+async function renew(refreshToken: string) {
+  const { data } = await axios.post(baseURL + "/auth/refresh-token", {
+    refreshToken,
+  });
+  if (localStorage.getItem("refresh_token") !== refreshToken)
+    throw new Error("Session changed");
+  localStorage.setItem("access_token", data.accessToken);
+  localStorage.setItem("refresh_token", data.refreshToken);
+}
 
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
-    const originalRequest = error.config;
-
+    const request = error.config;
     if (
-      error.response?.status === 401 &&
-      !originalRequest._retry
-    ) {
-      originalRequest._retry = true;
-
-      await api.post(
-        "/auth/refresh-token",
-        {
-          refreshToken: localStorage.getItem("refresh_token"),
-        }
-      ).then((res) => {
-        if (res.status === 200) {
-          localStorage.setItem("access_token", res.data.accessToken);
-          localStorage.setItem("refresh_token", res.data.refreshToken);
-        }
-      }).catch((err) => {
-        return Promise.reject(err);
+      typeof window === "undefined" ||
+      error.response?.status !== 401 ||
+      !request ||
+      request._retry ||
+      request.url?.startsWith("/auth/")
+    )
+      throw error;
+    const refreshToken = localStorage.getItem("refresh_token");
+    if (!refreshToken) throw error;
+    request._retry = true;
+    try {
+      refreshing ??= renew(refreshToken).finally(() => {
+        refreshing = undefined;
       });
-
-      return api(originalRequest);
+      await refreshing;
+    } catch (err) {
+      if (
+        axios.isAxiosError(err) &&
+        [400, 401].includes(err.response?.status ?? 0) &&
+        localStorage.getItem("refresh_token") === refreshToken
+      )
+        clearSession();
+      throw err;
     }
-
-    return Promise.reject(error);
-  }
+    return api(request);
+  },
 );
-
 export default api;

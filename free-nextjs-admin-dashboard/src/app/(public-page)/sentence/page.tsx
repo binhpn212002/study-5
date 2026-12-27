@@ -2,7 +2,8 @@
 
 import Pagination from '@/components/tables/Pagination';
 import SentenceFilterBox from '../components/SentenceFilterBox';
-import { HskLevel, SentenceResponse } from '@/queries/sentence.query';
+import { HskLevel } from '@/queries/vocabulary.query';
+import { SentenceResponse } from '@/queries/sentence.query';
 import { api } from '@/lib/axios';
 import { SpeakerWaveIcon } from '@/icons';
 import { useQuery } from '@tanstack/react-query';

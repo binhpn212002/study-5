@@ -1,12 +1,12 @@
 import {
-    CanActivate,
-    ExecutionContext,
-    ForbiddenException,
-    Injectable,
-} from '@nestjs/common';
-import { Reflector } from '@nestjs/core';
-import { ROLES_KEY } from '../decorators/roles.decorator';
-import { AuthUser } from '../interfaces/auth-user.interface';
+  CanActivate,
+  ExecutionContext,
+  ForbiddenException,
+  Injectable,
+} from "@nestjs/common";
+import { Reflector } from "@nestjs/core";
+import { ROLES_KEY } from "../decorators/roles.decorator";
+import { AuthUser } from "../interfaces/auth-user.interface";
 
 @Injectable()
 export class RolesGuard implements CanActivate {
@@ -25,7 +25,7 @@ export class RolesGuard implements CanActivate {
     if (!user?.role?.length) {
       throw new ForbiddenException();
     }
-    const ok = required.some((r) => user.role.includes(r));
+    const ok = required.some((r) => user.role === r);
     if (!ok) {
       throw new ForbiddenException();
     }

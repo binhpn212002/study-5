@@ -2,8 +2,8 @@ import {
   ConflictException,
   NotFoundException,
   UnprocessableEntityException,
-} from '@nestjs/common';
-import { ERROR_MESSAGE, ErrorCode } from '../constants/error-code.constant';
+} from "@nestjs/common";
+import { ERROR_MESSAGE, ErrorCode } from "../constants/error-code.constant";
 
 export class UserNotFoundException extends NotFoundException {
   constructor() {
@@ -28,15 +28,6 @@ export class UserPhoneDuplicateException extends ConflictException {
     super({
       code: ErrorCode.USER_PHONE_DUPLICATE,
       message: ERROR_MESSAGE[ErrorCode.USER_PHONE_DUPLICATE],
-    });
-  }
-}
-
-export class UserFirebaseIdDuplicateException extends ConflictException {
-  constructor() {
-    super({
-      code: ErrorCode.USER_FIREBASE_ID_DUPLICATE,
-      message: ERROR_MESSAGE[ErrorCode.USER_FIREBASE_ID_DUPLICATE],
     });
   }
 }

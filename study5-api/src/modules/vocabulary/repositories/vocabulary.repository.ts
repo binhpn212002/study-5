@@ -39,7 +39,9 @@ export class VocabularyRepository extends BaseRepository<Vocabulary> {
     this.applyFilters(qb, options, userId);
 
     const sortDirection = pageOptions.sort === SortOrder.ASC ? "ASC" : "DESC";
-    qb.orderBy("vocabulary.createdAt", sortDirection);
+    qb.orderBy("vocabulary.createdAt", sortDirection)
+      .addOrderBy("vocabulary.pinyin", "ASC")
+      .addOrderBy("vocabulary.id", "ASC");
 
     const [items, total] = await qb
       .skip(pageOptions.skip)

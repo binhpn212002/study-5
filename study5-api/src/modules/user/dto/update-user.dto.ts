@@ -1,21 +1,23 @@
-import { ApiPropertyOptional } from '@nestjs/swagger';
-import { Transform } from 'class-transformer';
+import { ApiPropertyOptional } from "@nestjs/swagger";
+import { Transform } from "class-transformer";
 import {
   IsEnum,
   IsOptional,
   IsString,
   MaxLength,
   ValidateIf,
+  IsEmail,
 } from "class-validator";
-import { UserStatus } from '../../../common/constants/user.constant';
+import { UserStatus } from "../../../common/constants/user.constant";
 
 export class UpdateUserDto {
   @ApiPropertyOptional()
-  @IsOptional()
+  @ValidateIf((_, v) => v !== undefined)
+  @IsEmail()
   @Transform(({ value }) => (typeof value === "string" ? value.trim() : value))
   @IsString()
   @MaxLength(255)
-  email?: string | null;
+  email?: string;
 
   @ApiPropertyOptional()
   @IsOptional()
@@ -33,19 +35,4 @@ export class UpdateUserDto {
   @IsOptional()
   @IsEnum(UserStatus)
   status?: UserStatus;
-
-  @ApiPropertyOptional({
-    description:
-      "UID Firebase — gán/sửa thủ công (admin). Null để xóa liên kết (hiếm khi dùng)",
-  })
-  @IsOptional()
-  @Transform(({ value }) => {
-    if (value === null || value === undefined) return value;
-    if (typeof value === "string" && value.trim() === "") return null;
-    return typeof value === "string" ? value.trim() : value;
-  })
-  @ValidateIf((_, v) => v !== null && v !== undefined)
-  @IsString()
-  @MaxLength(128)
-  firebaseId?: string | null;
 }

@@ -1,50 +1,48 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, UnauthorizedException } from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
-import { CreateUserDto } from '../../user/dto/create-user.dto';
-import { UserResponseDto } from '../../user/dto/user-response.dto';
 import { UsersService } from "../../user/services/users.service";
-import { LoginDto } from '../dto/login.dto';
+import { CreateUserDto } from "../../user/dto/create-user.dto";
+import { LoginDto } from "../dto/login.dto";
 import { RefreshTokenDto } from "../dto/refresh-token.dto";
-import { FirebaseAdminService } from './firebase-admin.service';
 
 @Injectable()
 export class AuthService {
   constructor(
-    private readonly usersService: UsersService,
-    private readonly jwtService: JwtService,
-    private readonly firebaseAdmin: FirebaseAdminService,
+    private readonly users: UsersService,
+    private readonly jwt: JwtService,
   ) {}
 
-  /** Username + password: BE gọi Firebase Identity Toolkit (Email/Password) → idToken → JWT. */
-  async login(dto: LoginDto): Promise<{
-    accessToken: string;
-    refreshToken: string;
-  }> {
-    const email = await this.usersService.resolveEmailForPasswordLogin(
-      dto.email,
-    );
-    const data = await this.firebaseAdmin.signInWithEmailAndPassword(
-      email,
-      dto.password,
-    );
-
+  private tokens(sub: string) {
     return {
-      accessToken: data.idToken ?? "",
-      refreshToken: data.refreshToken ?? "",
+      accessToken: this.jwt.sign({ sub, kind: "access" }),
+      refreshToken: this.jwt.sign(
+        { sub, kind: "refresh" },
+        { expiresIn: "7d" },
+      ),
     };
   }
 
-  async register(dto: CreateUserDto): Promise<UserResponseDto> {
-    return this.usersService.create(dto);
+  async login(dto: LoginDto) {
+    return this.tokens(await this.users.authenticate(dto.email, dto.password));
   }
-  async refreshToken(dto: RefreshTokenDto): Promise<{
-    accessToken: string;
-    refreshToken: string;
-  }> {
-    const data = await this.firebaseAdmin.refreshToken(dto.refreshToken);
-    return {
-      accessToken: data.accessToken,
-      refreshToken: data.refreshToken,
-    };
+
+  register(dto: CreateUserDto) {
+    return this.users.create(dto);
+  }
+
+  async refreshToken(dto: RefreshTokenDto) {
+    let payload;
+    try {
+      payload = this.jwt.verify(dto.refreshToken, { algorithms: ["HS256"] });
+    } catch {
+      throw new UnauthorizedException();
+    }
+    if (
+      payload.kind !== "refresh" ||
+      !payload.sub ||
+      !(await this.users.getAuthUser(payload.sub))
+    )
+      throw new UnauthorizedException();
+    return this.tokens(payload.sub);
   }
 }

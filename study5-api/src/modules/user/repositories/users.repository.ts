@@ -1,11 +1,11 @@
-import { Injectable } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { IsNull, Repository } from 'typeorm';
-import { ListResponseDto } from '../../../common/dto/list-response.dto';
-import { SortOrder } from '../../../common/dto/page-option.dto';
-import { BaseRepository } from '../../../common/repositories/base.repository';
-import { User } from '../../../database/entities/user.entity';
-import { ListUsersQueryDto, UsersSortField } from '../dto/list-users-query.dto';
+import { Injectable } from "@nestjs/common";
+import { InjectRepository } from "@nestjs/typeorm";
+import { Repository } from "typeorm";
+import { ListResponseDto } from "../../../common/dto/list-response.dto";
+import { SortOrder } from "../../../common/dto/page-option.dto";
+import { BaseRepository } from "../../../common/repositories/base.repository";
+import { User } from "../../../database/entities/user.entity";
+import { ListUsersQueryDto, UsersSortField } from "../dto/list-users-query.dto";
 
 @Injectable()
 export class UsersRepository extends BaseRepository<User> {
@@ -34,17 +34,11 @@ export class UsersRepository extends BaseRepository<User> {
     });
   }
 
-  findByFirebaseId(firebaseId: string): Promise<User | null> {
-    return this.repository.findOne({
-      where: { firebaseId },
-    });
-  }
-
-  /** User chưa gán UID Firebase — dùng khi liên kết lần đầu theo SĐT/email trong token. */
-  findAllWithFirebaseIdNullWithRoles(): Promise<User[]> {
-    return this.repository.find({
-      where: { firebaseId: IsNull() },
-    });
+  findForLogin(email: string) {
+    return this.createQueryBuilder("u")
+      .addSelect("u.passwordHash")
+      .where("u.email = :email", { email })
+      .getOne();
   }
 
   findByIdWithRoles(id: string): Promise<User | null> {
@@ -54,7 +48,7 @@ export class UsersRepository extends BaseRepository<User> {
   }
 
   async existsUsername(username: string, excludeId?: string): Promise<boolean> {
-    const qb = this.createQueryBuilder("u").where("u.username = :username", {
+    const qb = this.createQueryBuilder("u").where("u.email = :username", {
       username,
     });
     if (excludeId) {
@@ -67,22 +61,6 @@ export class UsersRepository extends BaseRepository<User> {
     const qb = this.createQueryBuilder("u").where("u.phone = :phone", {
       phone,
     });
-    if (excludeId) {
-      qb.andWhere("u.id != :excludeId", { excludeId });
-    }
-    return qb.getExists();
-  }
-
-  async existsFirebaseId(
-    firebaseId: string,
-    excludeId?: string,
-  ): Promise<boolean> {
-    const qb = this.createQueryBuilder("u").where(
-      "u.firebaseId = :firebaseId",
-      {
-        firebaseId,
-      },
-    );
     if (excludeId) {
       qb.andWhere("u.id != :excludeId", { excludeId });
     }
@@ -104,7 +82,7 @@ export class UsersRepository extends BaseRepository<User> {
     }
     if (query.q) {
       qb.andWhere(
-        "(LOWER(u.username) LIKE LOWER(:q) OR LOWER(u.phone) LIKE LOWER(:q) OR LOWER(u.fullName) LIKE LOWER(:q))",
+        "(LOWER(u.email) LIKE LOWER(:q) OR LOWER(u.phone) LIKE LOWER(:q) OR LOWER(CONCAT(u.firstName, ' ', u.lastName)) LIKE LOWER(:q))",
         { q: `%${query.q}%` },
       );
     }
@@ -115,7 +93,7 @@ export class UsersRepository extends BaseRepository<User> {
     const dir = query.sort === SortOrder.DESC ? "DESC" : "ASC";
     const col =
       sortBy === UsersSortField.USERNAME
-        ? "u.username"
+        ? "u.email"
         : sortBy === UsersSortField.PHONE
           ? "u.phone"
           : "u.createdAt";

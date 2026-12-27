@@ -1,11 +1,16 @@
-import { Column, Entity } from 'typeorm';
+import { Column, Entity, Unique } from 'typeorm';
 import { HskLevel, VOCABULARY_TABLE_NAME } from '../../common/constants/vocabulary.constant';
 import { BaseEntity } from '../../shared/base.entity';
 
 @Entity(VOCABULARY_TABLE_NAME)
+@Unique(['chinese', 'sense'])
 export class Vocabulary extends BaseEntity {
-  @Column({ type: 'varchar', length: 100, unique: true })
+  @Column({ type: 'varchar', length: 100 })
   chinese: string;
+
+  // Distinguish syllabus entries with identical spelling, even when pinyin matches.
+  @Column({ type: 'smallint', default: 1 })
+  sense: number;
 
   @Column({ type: 'varchar', length: 255 })
   pinyin: string;

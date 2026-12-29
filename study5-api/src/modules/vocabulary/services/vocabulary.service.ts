@@ -6,7 +6,7 @@ import {
   IMPORT_TYPE_VOCABULARY,
   QUEUE_IMPORT,
 } from "../../../common/constants/hsk.constant";
-import { HskLevel } from "../../../common/constants/vocabulary.constant";
+import { PartOfSpeech, HskLevel } from "../../../common/constants/vocabulary.constant";
 import { ListResponseDto } from "../../../common/dto/list-response.dto";
 import { PageOptionDto } from "../../../common/dto/page-option.dto";
 import {
@@ -62,6 +62,7 @@ export class VocabularyService {
       vietnameseMeaning: dto.vietnameseMeaning,
       exampleSentence: dto.exampleSentence ?? null,
       exampleMeaning: dto.exampleMeaning ?? null,
+      partOfSpeech: dto.partOfSpeech ?? null,
       level: dto.level,
     });
 
@@ -81,6 +82,7 @@ export class VocabularyService {
 
     const queryOptions: VocabularyQueryOptions = {
       q: query.q,
+      partOfSpeech: query.partOfSpeech,
       level: query.level,
       learned: query.learned,
     };
@@ -143,8 +145,8 @@ export class VocabularyService {
     await this.vocabularyRepository.softDelete(id);
   }
 
-  async findByLevel(level: HskLevel): Promise<VocabularyResponseDto[]> {
-    const entities = await this.vocabularyRepository.findByLevel(level);
+  async findByLevel(level: HskLevel, partOfSpeech?: PartOfSpeech): Promise<VocabularyResponseDto[]> {
+    const entities = await this.vocabularyRepository.findByLevel(level, partOfSpeech);
     return entities.map((entity) => this.toResponseDto(entity));
   }
 
@@ -167,6 +169,7 @@ export class VocabularyService {
       vietnameseMeaning: entity.vietnameseMeaning,
       exampleSentence: entity.exampleSentence,
       exampleMeaning: entity.exampleMeaning,
+      partOfSpeech: entity.partOfSpeech,
       level: entity.level,
       createdAt: entity.createdAt,
       updatedAt: entity.updatedAt,

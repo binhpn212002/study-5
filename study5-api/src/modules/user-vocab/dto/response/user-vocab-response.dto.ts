@@ -1,5 +1,5 @@
 import { VocabStatus } from '../../../../common/constants/vocab-status.constant';
-import { HskLevel } from '../../../../common/constants/vocabulary.constant';
+import { HskLevel, PartOfSpeech } from '../../../../common/constants/vocabulary.constant';
 
 export class UserVocabResponseDto {
   id: string;
@@ -7,6 +7,7 @@ export class UserVocabResponseDto {
   chinese: string;
   pinyin: string;
   meaning: string;
+  partOfSpeech: PartOfSpeech | null;
   level: string;
   isSaved: boolean;
   status: VocabStatus;

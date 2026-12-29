@@ -1,5 +1,5 @@
 import { Column, Entity, Unique } from 'typeorm';
-import { HskLevel, VOCABULARY_TABLE_NAME } from '../../common/constants/vocabulary.constant';
+import { PartOfSpeech, HskLevel, VOCABULARY_TABLE_NAME } from '../../common/constants/vocabulary.constant';
 import { BaseEntity } from '../../shared/base.entity';
 
 @Entity(VOCABULARY_TABLE_NAME)
@@ -17,6 +17,9 @@ export class Vocabulary extends BaseEntity {
 
   @Column({ name: 'vietnamese_meaning', type: 'varchar', length: 500 })
   vietnameseMeaning: string;
+
+  @Column({ name: 'part_of_speech', type: 'varchar', length: 32, nullable: true })
+  partOfSpeech: PartOfSpeech | null;
 
   @Column({ name: 'example_sentence', type: 'text', nullable: true })
   exampleSentence: string | null;

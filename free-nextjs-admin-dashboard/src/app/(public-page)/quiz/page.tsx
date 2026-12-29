@@ -1,4 +1,6 @@
 'use client';
+import WordTypeFilter from '../components/WordTypeFilter';
+import type { PartOfSpeech } from '@/queries/vocabulary.query';
 
 import Pagination from '@/components/tables/Pagination';
 import { userVocabQuery } from '@/queries/user-vocab.query';
@@ -72,6 +74,7 @@ function generateQuestions(
 }
 
 function QuizPage() {
+  const [partOfSpeech, setPartOfSpeech] = useState<PartOfSpeech>();
   const [selectedLevel, setSelectedLevel] = useState<HskLevel | undefined>(undefined);
   const [learnedStatus, setLearnedStatus] = useState<LearnedStatus>(LearnedStatus.ALL);
   const [currentPage, setCurrentPage] = useState(1);
@@ -88,8 +91,8 @@ function QuizPage() {
   const [isSpeaking, setIsSpeaking] = useState(false);
 
   const { data: vocabulary, isLoading, isFetching } = useQuery({
-    queryKey: ['vocabulary-quiz', selectedLevel || undefined, learnedStatus || undefined, currentPage],
-    queryFn: () => vocabularyQuery.list({ level: selectedLevel || undefined, limit: PAGE_SIZE, page: currentPage, learned: learnedStatus }),
+    queryKey: ['vocabulary-quiz', partOfSpeech, selectedLevel || undefined, learnedStatus || undefined, currentPage],
+    queryFn: () => vocabularyQuery.list({ partOfSpeech, level: selectedLevel || undefined, limit: partOfSpeech ? 16 : PAGE_SIZE, page: currentPage, learned: learnedStatus }),
   });
 
   const { mutate: saveVocabulary } = useMutation({
@@ -102,7 +105,9 @@ function QuizPage() {
     },
   });
   useEffect(() => {
-    if (vocabulary?.data && vocabulary.data.length >= 4) {
+    if (!vocabulary?.data || vocabulary.data.length < 4) {
+      setQuestions([]);
+    } else {
       setQuestions(generateQuestions(vocabulary.data, 10));
       setCurrentIndex(0);
       setSelectedAnswer(null);
@@ -603,6 +608,12 @@ function QuizPage() {
         {/* Right - Filter */}
         <div className="lg:col-span-1">
           <div className="sticky top-6">
+            <div className="mb-4">
+              <WordTypeFilter value={partOfSpeech} onChange={(value) => {
+                setPartOfSpeech(value);
+                handleFilterChange(selectedLevel, learnedStatus);
+              }} />
+            </div>
             <FilterBox
               selectedLevel={selectedLevel}
               onLevelChange={(level) => handleFilterChange(level, LearnedStatus.ALL)}

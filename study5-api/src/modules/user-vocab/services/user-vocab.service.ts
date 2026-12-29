@@ -78,6 +78,7 @@ export class UserVocabService {
     pageOptions.normalize();
 
     const queryOptions: UserVocabQueryOptions = {
+      partOfSpeech: query.partOfSpeech,
       level: query.level,
       status: query.status,
     };
@@ -142,6 +143,7 @@ export class UserVocabService {
     pageOptions.normalize();
 
     const queryOptions: UserVocabQueryOptions = {
+      partOfSpeech: query.partOfSpeech,
       level: query.level,
       status: query.status,
     };
@@ -188,6 +190,7 @@ export class UserVocabService {
       chinese: vocab?.chinese ?? "",
       pinyin: vocab?.pinyin ?? "",
       meaning: vocab?.vietnameseMeaning ?? "",
+      partOfSpeech: vocab?.partOfSpeech ?? null,
       level: vocab?.level,
       isSaved: entity.isSaved,
       status: entity.status,

@@ -1,13 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, SelectQueryBuilder } from 'typeorm';
-import { HskLevel } from '../../../common/constants/vocabulary.constant';
+import { HskLevel, PartOfSpeech } from '../../../common/constants/vocabulary.constant';
 import { VocabStatus } from '../../../common/constants/vocab-status.constant';
 import { PageOptionDto, SortOrder } from '../../../common/dto/page-option.dto';
 import { BaseRepository } from '../../../common/repositories/base.repository';
 import { UserVocabulary } from '../../../database/entities/user-vocabulary.entity';
 
 export interface UserVocabQueryOptions {
+  partOfSpeech?: PartOfSpeech;
   level?: HskLevel;
   status?: VocabStatus;
   userId?: string;
@@ -108,6 +109,10 @@ export class UserVocabRepository extends BaseRepository<UserVocabulary> {
     options?: UserVocabQueryOptions,
   ): void {
     if (!options) return;
+
+    if (options.partOfSpeech) {
+      qb.andWhere('vocabulary.partOfSpeech = :partOfSpeech', { partOfSpeech: options.partOfSpeech });
+    }
 
     if (options.level) {
       qb.andWhere('vocabulary.level = :level', { level: options.level });

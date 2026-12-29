@@ -3,6 +3,7 @@ import { InjectRepository } from "@nestjs/typeorm";
 import { Repository, SelectQueryBuilder } from "typeorm";
 import { USER_VOCABULARY_TABLE_NAME } from "../../../common/constants/hsk.constant";
 import {
+  PartOfSpeech,
   HskLevel,
   LearnedStatus,
 } from "../../../common/constants/vocabulary.constant";
@@ -12,6 +13,7 @@ import { Vocabulary } from "../../../database/entities/vocabulary.entity";
 
 export interface VocabularyQueryOptions {
   q?: string;
+  partOfSpeech?: PartOfSpeech;
   level?: HskLevel;
   learned?: LearnedStatus;
 }
@@ -61,9 +63,9 @@ export class VocabularyRepository extends BaseRepository<Vocabulary> {
     return this.findOneBy({ chinese } as any);
   }
 
-  async findByLevel(level: HskLevel): Promise<Vocabulary[]> {
+  async findByLevel(level: HskLevel, partOfSpeech?: PartOfSpeech): Promise<Vocabulary[]> {
     return this.find({
-      where: { level } as any,
+      where: partOfSpeech ? { level, partOfSpeech } : { level },
       order: { chinese: "ASC" },
     });
   }
@@ -101,6 +103,10 @@ export class VocabularyRepository extends BaseRepository<Vocabulary> {
         "(vocabulary.chinese ILIKE :q OR vocabulary.pinyin ILIKE :q OR vocabulary.vietnameseMeaning ILIKE :q)",
         { q: searchTerm },
       );
+    }
+
+    if (options.partOfSpeech) {
+      qb.andWhere("vocabulary.partOfSpeech = :partOfSpeech", { partOfSpeech: options.partOfSpeech });
     }
 
     if (options.level) {

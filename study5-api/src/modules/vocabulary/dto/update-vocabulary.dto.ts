@@ -1,8 +1,13 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { IsEnum, IsOptional, IsString, MaxLength } from 'class-validator';
-import { HskLevel } from '../../../common/constants/vocabulary.constant';
+import { PartOfSpeech, HskLevel } from '../../../common/constants/vocabulary.constant';
 
 export class UpdateVocabularyDto {
+  @ApiPropertyOptional({ description: 'Part of speech', enum: PartOfSpeech, nullable: true })
+  @IsOptional()
+  @IsEnum(PartOfSpeech)
+  partOfSpeech?: PartOfSpeech | null;
+
   @ApiPropertyOptional({ description: 'Chinese character/word', maxLength: 100 })
   @IsOptional()
   @IsString()

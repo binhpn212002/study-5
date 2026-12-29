@@ -8,6 +8,22 @@ export enum HskLevel {
   HSK6 = 'HSK6',
 }
 
+export enum PartOfSpeech {
+  NOUN = 'noun',
+  VERB = 'verb',
+  ADJECTIVE = 'adjective',
+  ADVERB = 'adverb',
+  PRONOUN = 'pronoun',
+  NUMERAL = 'numeral',
+  CLASSIFIER = 'classifier',
+  PREPOSITION = 'preposition',
+  CONJUNCTION = 'conjunction',
+  PARTICLE = 'particle',
+  INTERJECTION = 'interjection',
+  ONOMATOPOEIA = 'onomatopoeia',
+  OTHER = 'other',
+}
+
 export const VOCABULARY_TABLE_NAME = 'vocabularies';
 
 

@@ -32,10 +32,14 @@ import { Roles } from "../../common/decorators/roles.decorator";
 import { AuthUser } from "../../common/interfaces/auth-user.interface";
 import { CreateVocabularyDto } from "./dto/create-vocabulary.dto";
 import { DetailVocabularyParamDto } from './dto/detail-vocabulary-param.dto';
+import { PickType } from "@nestjs/swagger";
+import { HskLevel } from "../../common/constants/vocabulary.constant";
 import { ListVocabularyQueryDto } from "./dto/list-vocabulary-query.dto";
 import { UpdateVocabularyDto } from "./dto/update-vocabulary.dto";
 import { VocabularyByLevelParamDto } from './dto/vocabulary-by-level-param.dto';
 import { VocabularyService } from "./services/vocabulary.service";
+
+class VocabularyTypeQueryDto extends PickType(ListVocabularyQueryDto, ["partOfSpeech"] as const) {}
 
 @ApiTags("vocabularies")
 @ApiBearerAuth()
@@ -69,7 +73,7 @@ export class VocabularyController {
     type: String,
     description: "Search by Chinese character or pinyin",
   })
-  @ApiQuery({ name: "level", required: false, type: Number, example: 1 })
+  @ApiQuery({ name: "level", required: false, enum: HskLevel })
   @ApiQuery({
     name: "category",
     required: false,
@@ -103,14 +107,13 @@ export class VocabularyController {
   })
   @ApiParam({
     name: "level",
-    type: Number,
-    example: 1,
-    description: "HSK level (1-6)",
+    enum: HskLevel,
+    example: "HSK1",
   })
   @ApiQuery({ name: "page", required: false, type: Number, example: 1 })
   @ApiQuery({ name: "limit", required: false, type: Number, example: 20 })
-  findByLevel(@Param() param: VocabularyByLevelParamDto) {
-    return this.vocabularyService.findByLevel(param.level);
+  findByLevel(@Param() param: VocabularyByLevelParamDto, @Query() query: VocabularyTypeQueryDto) {
+    return this.vocabularyService.findByLevel(param.level, query.partOfSpeech);
   }
 
   @Get(":id")

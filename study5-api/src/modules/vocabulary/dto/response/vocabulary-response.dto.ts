@@ -1,7 +1,10 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { HskLevel } from '../../../../common/constants/vocabulary.constant';
+import { PartOfSpeech, HskLevel } from '../../../../common/constants/vocabulary.constant';
 
 export class VocabularyResponseDto {
+  @ApiProperty({ description: 'Part of speech', enum: PartOfSpeech, nullable: true })
+  partOfSpeech: PartOfSpeech | null;
+
   @ApiProperty({ description: 'Vocabulary ID' })
   id: string;
 

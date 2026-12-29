@@ -1,4 +1,6 @@
 'use client';
+import WordTypeFilter from './components/WordTypeFilter';
+import type { PartOfSpeech } from '@/queries/vocabulary.query';
 import ChineseCard from "@/components/common/ChineseCard";
 import Input from "@/components/form/input/InputField";
 import { HskLevel, vocabularyQuery, VocabularyResponse } from "@/queries/vocabulary.query";
@@ -18,6 +20,7 @@ const PAGE_SIZE = 12;
 function Page() {
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [partOfSpeech, setPartOfSpeech] = useState<PartOfSpeech>();
   const [selectedLevel, setSelectedLevel] = useState<HskLevel | undefined>(undefined);
   const [vocabularies, setVocabularies] = useState<VocabularyResponse[]>([]);
   const [totalPages, setTotalPages] = useState(0);
@@ -35,6 +38,7 @@ function Page() {
         page: currentPage,
         limit: PAGE_SIZE,
         q: debouncedSearch || undefined,
+        partOfSpeech,
         level: selectedLevel,
       });
       setVocabularies(response.data);
@@ -46,7 +50,7 @@ function Page() {
     } finally {
       setIsLoading(false);
     }
-  }, [currentPage, debouncedSearch, selectedLevel]);
+  }, [currentPage, debouncedSearch, selectedLevel, partOfSpeech]);
 
   useEffect(() => {
     fetchVocabularies();
@@ -93,6 +97,10 @@ function Page() {
 
       {/* Level Filter */}
       <div className="flex justify-center items-center gap-2 flex-wrap pb-6">
+        <WordTypeFilter value={partOfSpeech} onChange={(value) => {
+          setPartOfSpeech(value);
+          setCurrentPage(1);
+        }} />
         {HSK_LEVELS.map((level) => (
           <button
             key={level.label}

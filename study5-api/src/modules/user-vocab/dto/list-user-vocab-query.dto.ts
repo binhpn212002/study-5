@@ -1,7 +1,7 @@
 import { IsOptional, IsInt, Min, Max, IsIn, IsEnum } from 'class-validator';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { HskLevel } from '../../../common/constants/vocabulary.constant';
+import { HskLevel, PartOfSpeech } from '../../../common/constants/vocabulary.constant';
 import { VocabStatus } from '../../../common/constants/vocab-status.constant';
 import { SortOrder, toInt } from '../../../common/dto/page-option.dto';
 
@@ -29,6 +29,11 @@ export class ListUserVocabQueryDto {
   @IsOptional()
   @IsIn(['asc', 'desc'])
   sortDir?: 'asc' | 'desc' = 'desc';
+
+  @ApiPropertyOptional({ enum: PartOfSpeech })
+  @IsOptional()
+  @IsEnum(PartOfSpeech)
+  partOfSpeech?: PartOfSpeech;
 
   @ApiPropertyOptional({ enum: HskLevel })
   @IsOptional()
